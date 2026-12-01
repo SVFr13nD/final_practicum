@@ -500,8 +500,12 @@ services:
       context: .
       dockerfile: services/Dockerfile
     image: marketplace-python:local
-    command:
+    entrypoint:
+    - python
+    - -m
     - services.verify
+    command:
+    - ready
     volumes:
     - ./.runtime/roles/admin:/certs:ro
     - ./evidence:/evidence
