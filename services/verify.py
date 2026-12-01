@@ -22,17 +22,19 @@ def sql(statement,params=()):
     with db() as c:return c.execute(statement,params).fetchall()
 def snapshot(topic,cluster='secondary'):
     # Read exactly the captured log range, ignoring transaction control records.
-    c=Consumer({**config('admin',cluster),'group.id':'verify-'+str(uuid.uuid4()),'enable.auto.commit':False,'isolation.level':'read_committed'})
+    c=Consumer({**config('admin',cluster),'group.id':'verify-'+str(uuid.uuid4()),'enable.auto.commit':False,'enable.partition.eof':True,'isolation.level':'read_committed'})
     result={}
     try:
         md=c.list_topics(topic,timeout=10).topics[topic]
         for partition in md.partitions:
             tp=TopicPartition(topic,partition)
             low,high=c.get_watermark_offsets(tp,timeout=10,cached=False)
+            if high <= low: continue
             c.assign([TopicPartition(topic,partition,low)])
             deadline=time.monotonic()+15
             while time.monotonic()<deadline:
                 m=c.poll(.5)
+                if m and m.error() and m.error().code()==KafkaError._PARTITION_EOF and m.offset()>=high: break
                 if m and not m.error():
                     result[m.key().decode() if m.key() else str(m.offset())]=None if m.value() is None else json.loads(m.value())
                 pos=c.position([tp])[0].offset

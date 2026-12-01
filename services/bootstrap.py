@@ -59,6 +59,9 @@ def main():
             grant('mirror','TOPIC',prefix,['ALL'],prefix=True)
         grant('mirror','GROUP','mirrormaker2-',['ALL'],prefix=True)
         grant('mirror','GROUP','mm2-',['ALL'],prefix=True)
+        # Dedicated MM2 uses <source-alias>-mm2 as its worker group ID.
+        for group in ['primary-mm2','secondary-mm2']:
+            grant('mirror','GROUP',group,['READ','DESCRIBE'])
         grant('mirror','CLUSTER','kafka-cluster',['IDEMPOTENT_WRITE','DESCRIBE'])
         for future in admin.create_acls(bindings).values(): future.result()
         print('ACL ready:',cluster,flush=True)
